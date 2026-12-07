@@ -387,7 +387,7 @@ private fun ExpandedIslandFace(
                         IslandLine(
                             text = at.current,
                             subText = at.romanizedAt(index),
-                            subFontSize = 10.sp,
+                            subFontSize = 11.sp,
                             fontSize = 13.sp,
                             active = true,
                             lyric = at.lyricAt(index),
@@ -548,7 +548,7 @@ private fun CollapsedIslandFace(
                     IslandLine(
                         text = at.current,
                         subText = at.romanizedAt(index),
-                        subFontSize = 8.sp,
+                        subFontSize = 10.sp,
                         fontSize = 12.sp,
                         active = true,
                         lyric = at.lyricAt(index),
