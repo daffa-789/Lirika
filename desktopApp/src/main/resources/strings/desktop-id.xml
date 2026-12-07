@@ -4,6 +4,7 @@
     <string name="d_about_artist">Tentang artis</string>
     <string name="d_account">Akun</string>
     <string name="d_addon_url">URL addon</string>
+    <string name="d_auto_output">Otomatis (headset saat tersambung)</string>
     <string name="d_an_addon_server">Sebuah server addon — Lirika bertanya lewat HTTP biasa dan tidak menjalankan kodenya. Indeks modul yang kompatibel juga bisa dan disimpan dengan cara yang sama.</string>
     <string name="d_autoplay_wont_suggest_a_song_already_played_or_suggested">AutoPlay tidak akan menyarankan lagu yang sudah diputar atau disarankan pada sesi ini</string>
     <string name="d_available_offline">Tersedia offline</string>

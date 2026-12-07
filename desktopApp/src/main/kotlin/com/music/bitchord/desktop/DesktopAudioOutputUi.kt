@@ -50,7 +50,7 @@ internal fun DesktopAudioOutputDialog(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             OutputRow(
-                name = DesktopStrings["d_system_default", "System default"],
+                name = DesktopStrings["d_auto_output", "Automatic (headset when connected)"],
                 description = "",
                 chosen = selected == DesktopAudioDevices.SYSTEM_DEFAULT,
             ) {

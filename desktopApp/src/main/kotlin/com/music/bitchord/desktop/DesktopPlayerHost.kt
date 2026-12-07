@@ -78,7 +78,7 @@ internal object DesktopPlayerHost : PlayerHost {
             listed = ids
             ids.mapIndexed { index, id ->
                 val name = if (id == DesktopAudioDevices.SYSTEM_DEFAULT) {
-                    DesktopStrings["d_system_default", "System default"]
+                    DesktopStrings["d_auto_output", "Automatic (headset when connected)"]
                 } else {
                     devices.first { it.id == id }.name
                 }

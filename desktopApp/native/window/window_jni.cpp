@@ -538,22 +538,75 @@ IMMDevice* device_named(IMMDeviceEnumerator* enumerator, const std::wstring& wan
 }
 
 /**
- * Where [wanted] should play right now: that endpoint while it is plugged in, otherwise the
- * system default — headphones get unplugged, and that should not stop playback.
+ * Physical headphones and headsets often exist beside the system default without becoming it:
+ * Realtek's jack detection can leave Speakers as Windows' default even after a headphone is
+ * plugged in. Spatial virtualisers call themselves "Headphones" too, so they are excluded here —
+ * they are effects on another endpoint, not the jack the listener plugged into.
+ */
+bool is_headphone_endpoint(IMMDevice* device) {
+    const std::wstring name = lower(property_string(device, PKEY_Device_FriendlyName));
+    if (name.find(L"headphone") == std::wstring::npos &&
+        name.find(L"headset") == std::wstring::npos) {
+        return false;
+    }
+    static const wchar_t* virtual_markers[] = {L"sonic", L"dolby", L"virtual", L"spatial"};
+    for (const auto* marker : virtual_markers) {
+        if (name.find(marker) != std::wstring::npos) return false;
+    }
+    return true;
+}
+
+/** The first plugged-in physical headphone/headset, if Windows offers one. */
+IMMDevice* active_headphones(IMMDeviceEnumerator* enumerator) {
+    IMMDeviceCollection* devices = nullptr;
+    if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices)) ||
+        devices == nullptr) {
+        return nullptr;
+    }
+    UINT count = 0;
+    devices->GetCount(&count);
+    IMMDevice* match = nullptr;
+    for (UINT index = 0; index < count && match == nullptr; ++index) {
+        IMMDevice* candidate = nullptr;
+        if (FAILED(devices->Item(index, &candidate)) || candidate == nullptr) continue;
+        if (is_headphone_endpoint(candidate)) {
+            match = candidate;
+        } else {
+            candidate->Release();
+        }
+    }
+    devices->Release();
+    return match;
+}
+
+/**
+ * Where [wanted] should play right now: that endpoint while it is plugged in. An empty request
+ * means "follow the listener": prefer a plugged-in headphone, otherwise the system default. This
+ * also covers Windows leaving Speakers as the default after a headphone jack is connected — the
+ * endpoint watcher reroutes on the plug event, and this resolves to the headset this time.
  */
 IMMDevice* resolve_device_locked(const std::wstring& wanted) {
     IMMDeviceEnumerator* enumerator = enumerator_locked();
     if (enumerator == nullptr) return nullptr;
-    if (!wanted.empty()) {
-        IMMDevice* device = nullptr;
-        if (is_endpoint_id(wanted)) {
-            if (FAILED(enumerator->GetDevice(wanted.c_str(), &device))) device = nullptr;
-        } else {
-            device = device_named(enumerator, wanted);
+    IMMDevice* fallback = default_device(enumerator);
+    if (wanted.empty()) {
+        if (fallback != nullptr && is_headphone_endpoint(fallback)) return fallback;
+        IMMDevice* headphones = active_headphones(enumerator);
+        if (headphones != nullptr) {
+            if (fallback != nullptr) fallback->Release();
+            return headphones;
         }
-        if (device != nullptr && is_active(device)) return device;
-        if (device != nullptr) device->Release();
+        return fallback;
     }
+    if (fallback != nullptr) fallback->Release();
+    IMMDevice* device = nullptr;
+    if (is_endpoint_id(wanted)) {
+        if (FAILED(enumerator->GetDevice(wanted.c_str(), &device))) device = nullptr;
+    } else {
+        device = device_named(enumerator, wanted);
+    }
+    if (device != nullptr && is_active(device)) return device;
+    if (device != nullptr) device->Release();
     return default_device(enumerator);
 }
 

@@ -30,6 +30,9 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 
 fun main() {
+    // Before any window or audio client exists, so Windows groups this process's audio session
+    // under Lirika rather than the JVM launcher.
+    DesktopAppIdentity.install()
     clearRetiredIntegrationSettings()
     // Before any WebView exists, so the sign-in window can start over with an empty jar.
     DesktopWebCookies.install()

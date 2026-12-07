@@ -19,7 +19,7 @@ internal data class DesktopAudioDevice(val id: String, val name: String, val des
  */
 internal object DesktopAudioDevices {
 
-    /** Follows whatever the system calls the default. */
+    /** Follows the listener: a plugged-in headset wins, otherwise the Windows default. */
     const val SYSTEM_DEFAULT = ""
 
     private val _selected = MutableStateFlow(DesktopPersistence().string(KEY_DEVICE))
@@ -90,7 +90,7 @@ internal object DesktopAudioDevices {
     /** What Settings shows for the stored choice. */
     fun label(): String {
         val stored = _selected.value
-        val default = DesktopStrings["d_system_default", "System default"]
+        val default = DesktopStrings["d_auto_output", "Automatic (headset when connected)"]
         if (stored == SYSTEM_DEFAULT) return default
         // An unplugged choice plays on the default until it returns, so say so rather than
         // showing a raw endpoint id.
