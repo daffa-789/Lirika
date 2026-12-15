@@ -8,6 +8,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Settings
@@ -29,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,7 +42,7 @@ import com.music.bitchord.ui.icons.BitChordIcons
 /**
  * Everything the island can be told to do, in one list.
  *
- * The same menu hangs off the island (right-click) and off the toolbar button, because a setting
+ * The same menu hangs off the island (left-click) and off the toolbar button, because a setting
  * you have to hunt for is one nobody uses. Settings itself is the last entry, for the things that
  * need a slider rather than a tick.
  */
@@ -51,6 +53,7 @@ internal fun DynamicIslandMenu(
 ) {
     val enabled by DesktopDynamicIslandSettings.enabled.collectAsState()
     val clickThrough by DesktopDynamicIslandSettings.clickThrough.collectAsState()
+    val tucked by DesktopDynamicIslandSettings.tucked.collectAsState()
     val song by DesktopIslandState.currentSong.collectAsState()
     val isPlaying by DesktopIslandState.isPlaying.collectAsState()
     val queueSongs by DesktopIslandState.queueSongs.collectAsState()
@@ -106,6 +109,19 @@ internal fun DynamicIslandMenu(
         }
 
         HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+
+        MenuAction(
+            label = if (tucked) {
+                DesktopStrings["d_island_show", "Show island"]
+            } else {
+                DesktopStrings["d_island_hide", "Hide island"]
+            },
+            icon = if (tucked) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
+            onClick = {
+                DesktopDynamicIslandSettings.setTucked(!tucked)
+                onDismissRequest()
+            },
+        )
 
         // A plain action rather than a tick box: the label says what the click will do, which is
         // the one thing a person needs to know. The state is still read from the same setting, so
@@ -172,26 +188,25 @@ internal fun DesktopIslandToolbarButton() {
 }
 
 /**
- * A right-click that opens [onOpen] when the button comes back up.
+ * A left-click on empty capsule that opens [onOpen] when the button comes back up.
  *
  * Opening on the press put a menu under the pointer before the release arrived, so the release
  * landed on whichever entry happened to be there — and the island's menu begins with Play/Pause.
  * Opening on the release means the gesture that asked for the menu cannot also choose from it.
+ * The Main pass plus the consumed check leave the transport buttons and the scrub drag to their
+ * own handlers: only a click nobody else claimed asks for the menu.
  */
-internal fun Modifier.islandContextMenu(onOpen: () -> Unit): Modifier = pointerInput(Unit) {
+internal fun Modifier.islandLeftClickMenu(onOpen: () -> Unit): Modifier = pointerInput(Unit) {
     var armed = false
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val event = awaitPointerEvent(PointerEventPass.Main)
             when {
-                event.type == PointerEventType.Press && event.buttons.isSecondaryPressed -> {
-                    armed = true
-                    event.changes.forEach { it.consume() }
-                }
+                event.type == PointerEventType.Press && event.buttons.isPrimaryPressed &&
+                    event.changes.none { it.isConsumed } -> armed = true
                 armed && event.type == PointerEventType.Release -> {
                     armed = false
-                    onOpen()
-                    event.changes.forEach { it.consume() }
+                    if (event.changes.none { it.isConsumed }) onOpen()
                 }
             }
         }

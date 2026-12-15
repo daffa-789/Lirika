@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -96,6 +97,10 @@ internal const val ISLAND_MAX_COLLAPSED_WIDTH = 900f
 internal const val ISLAND_GLASS_ALPHA_DEFAULT = 0.65f
 internal const val ISLAND_GLASS_ALPHA_MIN = 0.40f
 internal const val ISLAND_GLASS_ALPHA_MAX = 0.90f
+
+/** The tucked tab at the top edge: wide enough for a chevron, nothing more. */
+internal const val ISLAND_TAB_WIDTH = 64f
+internal const val ISLAND_TAB_HEIGHT = 16f
 
 /**
  * The three lines the hovering island can show, and the one line the resting island shows.
@@ -241,6 +246,8 @@ internal fun DesktopIslandCard(
     onNext: () -> Unit = {},
     onPrevious: () -> Unit = {},
     onToggleRepeat: () -> Unit = {},
+    /** Tucks the capsule into its top-edge tab; null (click-through) hides the affordance. */
+    onTuck: (() -> Unit)? = null,
     /** Null leaves the expanded face without a scrub row, as a click-through capsule wants. */
     onSeek: ((Float) -> Unit)? = null,
     onSeekStarted: () -> Unit = {},
@@ -336,6 +343,28 @@ internal fun DesktopIslandCard(
         if (menu != null) {
             Box(Modifier.align(Alignment.TopEnd)) {
                 menu(this)
+            }
+        }
+
+        // The tuck latch on the resting pill's bottom edge: pointer up there and the capsule
+        // shrinks into the tab at the screen's top edge. The expanded face keeps it in the
+        // left-click menu instead, where the transport row already fills the bottom.
+        if (onTuck != null && !expandedFace) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .size(width = 40.dp, height = 12.dp)
+                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .clickable(onClick = onTuck),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = "Hide island",
+                    tint = Color.White.copy(alpha = 0.70f),
+                    modifier = Modifier.size(12.dp),
+                )
             }
         }
     }

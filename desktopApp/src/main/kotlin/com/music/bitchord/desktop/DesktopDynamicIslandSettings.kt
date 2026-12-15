@@ -60,6 +60,16 @@ internal object DesktopDynamicIslandSettings {
         islandGlassAlpha(persistence.float(KEY_GLASS_ALPHA, ISLAND_GLASS_ALPHA_DEFAULT)),
     )
 
+    /**
+     * Session-only: the capsule is tucked into the small tab at the top edge. Not persisted —
+     * a tucked island surviving a restart would look like the island simply never came back.
+     */
+    val tucked = MutableStateFlow(false)
+
+    fun setTucked(value: Boolean) {
+        tucked.value = value
+    }
+
     /** Sweep word-timed lyrics across the current line in the island. */
     val karaokeSweepEnabled: MutableStateFlow<Boolean> =
         MutableStateFlow(persistence.boolean(KEY_KARAOKE_SWEEP, true))

@@ -1,8 +1,16 @@
 package com.music.bitchord.desktop
 
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,6 +24,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -107,14 +119,16 @@ internal fun islandWindowVisible(
  * song runs and grows only when it is reached for.
  *
  * Click-through outranks all of it: a capsule that hands its clicks to the window below cannot be
- * a control surface, however far it has grown.
+ * a control surface, however far it has grown. Tucked outranks it too: the tab at the top edge is
+ * a handle to restore from, and opening under a resting pointer would undo the tuck at once.
  */
 internal fun islandWantsExpanded(
     clickThrough: Boolean,
     hovered: Boolean,
     menuOpen: Boolean,
     seeking: Boolean,
-): Boolean = !clickThrough && (hovered || menuOpen || seeking)
+    tucked: Boolean = false,
+): Boolean = !clickThrough && !tucked && (hovered || menuOpen || seeking)
 
 /**
  * Whether the open face carries the transport and the scrub bar, or only the cover and the lyric.
@@ -162,6 +176,7 @@ internal fun DesktopIslandWindow() {
     val clickThrough by DesktopDynamicIslandSettings.clickThrough.collectAsState()
     val collapsedWidth by DesktopDynamicIslandSettings.collapsedWidth.collectAsState()
     val glassAlpha by DesktopDynamicIslandSettings.glassAlpha.collectAsState()
+    val tucked by DesktopDynamicIslandSettings.tucked.collectAsState()
 
     val song by DesktopIslandState.currentSong.collectAsState()
     val isPlaying by DesktopIslandState.isPlaying.collectAsState()
@@ -211,6 +226,7 @@ internal fun DesktopIslandWindow() {
         hovered = hovered.value,
         menuOpen = menuOpen,
         seeking = seeking,
+        tucked = tucked,
     )
     LaunchedEffect(wantExpanded) {
         animate(
@@ -218,6 +234,16 @@ internal fun DesktopIslandWindow() {
             targetValue = if (wantExpanded) 1f else 0f,
             animationSpec = BcMotion.islandSpring(),
         ) { value, _ -> expansion.floatValue = value }
+    }
+
+    /** How far the capsule has shrunk into its top-edge tab, 0 at rest and 1 tucked. */
+    val tuck = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(tucked) {
+        animate(
+            initialValue = tuck.floatValue,
+            targetValue = if (tucked) 1f else 0f,
+            animationSpec = BcMotion.islandSpring(),
+        ) { value, _ -> tuck.floatValue = value }
     }
 
     // A fresh app keeps the island at one pixel until a song actually plays. After that, only the
@@ -330,16 +356,19 @@ internal fun DesktopIslandWindow() {
 
         // A local function rather than a copy of the arithmetic in each effect: the resting pass
         // and the morph pass must agree to the pixel, or one would "correct" the other.
-        fun applyBounds(grown: Float) {
+        fun applyBounds(grown: Float, tuckedFraction: Float) {
             val wanted = if (!showing) {
                 // Nothing to show: the window shrinks to a single pixel, so it neither shows
                 // nor stands between the pointer and whatever is underneath.
                 Rectangle(0, 0, 1, 1)
             } else {
                 val pill = islandCollapsedWidth(collapsedWidth)
-                val width = pill + (islandExpandedWidth(pill) - pill) * grown
-                val height = ISLAND_COLLAPSED_HEIGHT +
+                val baseWidth = pill + (islandExpandedWidth(pill) - pill) * grown
+                val baseHeight = ISLAND_COLLAPSED_HEIGHT +
                     (ISLAND_EXPANDED_HEIGHT - ISLAND_COLLAPSED_HEIGHT) * grown
+                // Tucking lerps whatever face is showing down to the tab at the top edge.
+                val width = baseWidth + (ISLAND_TAB_WIDTH - baseWidth) * tuckedFraction
+                val height = baseHeight + (ISLAND_TAB_HEIGHT - baseHeight) * tuckedFraction
                 val placed = work?.let { islandPlacedRect(it, width, height) }
                 val x = (placed?.left ?: 0f) * density
                 val y = (placed?.top ?: 0f) * density
@@ -371,7 +400,9 @@ internal fun DesktopIslandWindow() {
          * Leaving the window's state alone keeps one writer and one size.
          */
         LaunchedEffect(window, collapsedWidth, density, showing) {
-            snapshotFlow { expansion.floatValue }.collect { grown -> applyBounds(grown) }
+            snapshotFlow { expansion.floatValue to tuck.floatValue }.collect { (grown, tuckedFraction) ->
+                applyBounds(grown, tuckedFraction)
+            }
         }
 
         /**
@@ -386,7 +417,7 @@ internal fun DesktopIslandWindow() {
          */
         LaunchedEffect(window, collapsedWidth, density, showing) {
             withFrameNanos { }
-            applyBounds(expansion.floatValue)
+            applyBounds(expansion.floatValue, tuck.floatValue)
         }
 
         /**
@@ -423,9 +454,14 @@ internal fun DesktopIslandWindow() {
             Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
+            if (tuck.floatValue >= 0.5f) {
+                IslandTab(
+                    onClick = { DesktopDynamicIslandSettings.setTucked(false) },
+                    glassAlpha = glassAlpha,
+                )
+            } else Box(
                 Modifier
-                    .islandContextMenu { menuOpen = true },
+                    .islandLeftClickMenu { menuOpen = true },
             ) {
                 DesktopIslandCard(
                         song = song,
@@ -438,6 +474,9 @@ internal fun DesktopIslandWindow() {
                         hovered = hovered.value,
                         collapsedWidth = collapsedWidth,
                         glassAlpha = glassAlpha,
+                        onTuck = if (clickThrough) null else {
+                            { DesktopDynamicIslandSettings.setTucked(true) }
+                        },
                         controlsVisible = islandShowsControls(hovered.value, menuOpen, seeking),
                         expansion = expansion.floatValue,
                         interactive = true,
@@ -456,6 +495,33 @@ internal fun DesktopIslandWindow() {
                     )
             }
         }
+    }
+}
+
+/**
+ * The tucked island: a small tab hanging from the top edge, nothing more. Flat on top where it
+ * meets the screen, rounded below, one chevron to say "the capsule is still here". Clicking it
+ * brings the capsule back with the same spring that tucked it.
+ */
+@Composable
+private fun IslandTab(onClick: () -> Unit, glassAlpha: Float) {
+    val shape = RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clip(shape)
+            .background(Color(0xFF17171E).copy(alpha = glassAlpha))
+            .border(1.dp, Color.White.copy(alpha = 0.24f), shape)
+            .clickable(onClick = onClick)
+            .pointerHoverIcon(PointerIcon.Hand),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Rounded.KeyboardArrowDown,
+            contentDescription = "Show island",
+            tint = Color.White.copy(alpha = 0.75f),
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 

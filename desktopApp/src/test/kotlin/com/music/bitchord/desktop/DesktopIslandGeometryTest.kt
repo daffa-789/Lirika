@@ -148,6 +148,13 @@ class DesktopIslandGeometryTest {
     }
 
     @Test
+    fun `tucked outranks every reason to open`() {
+        assertTrue(!islandWantsExpanded(
+            clickThrough = false, hovered = true, menuOpen = true, seeking = true, tucked = true,
+        ), "a tucked island stays a tab until it is clicked back")
+    }
+
+    @Test
     fun `click-through outranks every reason to open`() {
         assertTrue(!islandWantsExpanded(
             clickThrough = true, hovered = true, menuOpen = true, seeking = true,

@@ -94,4 +94,6 @@
     <string name="d_island_width_value">%1$d dp</string>
     <string name="d_island_glass">Island glass transparency</string>
     <string name="d_island_glass_value">%1$d%%</string>
+    <string name="d_island_hide">Hide island</string>
+    <string name="d_island_show">Show island</string>
 </resources>
