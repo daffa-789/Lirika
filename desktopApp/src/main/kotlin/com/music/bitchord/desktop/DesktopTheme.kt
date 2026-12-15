@@ -361,19 +361,9 @@ internal fun Modifier.desktopWindowGlass(
 /** Enough to keep white text readable over a bright wallpaper, little enough to let it through. */
 internal const val WINDOW_GLASS_TINT = 0.28f
 
-/**
- * The separators in the window's chrome. Acrylic lets the wallpaper through bright, and the solid
- * dark divider cut across it as a black line; a faint white one reads as an edge in the glass
- * instead. Mica is dark enough for the usual one.
- */
+/** The separators in the window's chrome; Mica is dark enough for the usual dark divider. */
 @Composable
-internal fun desktopChromeDivider(): Color {
-    val backdrop by DesktopWindowBackdrop.active.collectAsState()
-    return when {
-        backdrop == DesktopBackdrop.ACRYLIC -> Color.White.copy(alpha = 0.14f)
-        else -> DesktopDivider
-    }
-}
+internal fun desktopChromeDivider(): Color = DesktopDivider
 
 @Composable
 internal fun Modifier.desktopFrosted(

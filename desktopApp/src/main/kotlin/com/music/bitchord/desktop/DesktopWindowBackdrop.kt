@@ -11,19 +11,18 @@ internal enum class DesktopBackdrop(
 ) {
     OFF(0, "Off"),
     MICA(2, "Mica"),
-    ACRYLIC(3, "Acrylic"),
 }
 
 /**
- * Windows 11's Mica and Acrylic, drawn by DWM behind the window.
+ * Windows 11's Mica, drawn by DWM behind the window. Mica is the only material offered: Acrylic's
+ * blur cost bought nothing over Mica's tint, and Off left the chrome without the material it was
+ * drawn for. OFF survives only as [_active]'s "nothing is behind the window" sentinel.
  *
  * The window itself is created transparent whenever the material is possible at all — transparency
- * is fixed when the window is made — so switching between the three here is live, with no restart.
+ * is fixed when the window is made.
  * Compose decides whether the material also reaches the app background via [appBackground].
  */
 internal object DesktopWindowBackdrop {
-
-    internal const val KEY = "window_backdrop"
 
     /**
      * Whether this window can carry a material: Windows 11 with the native frame. Decided once, at
@@ -33,12 +32,10 @@ internal object DesktopWindowBackdrop {
         DesktopPlatform.isWindows && DesktopPlatform.drawsOwnWindowFrame &&
             System.getProperty("os.name").orEmpty().contains("11")
 
-    private val _selected = MutableStateFlow(
-        runCatching { DesktopBackdrop.valueOf(DesktopPersistence().string(KEY, DesktopBackdrop.MICA.name)) }
-            .getOrDefault(DesktopBackdrop.MICA),
-    )
+    // Always Mica. A persisted Off/Acrylic from an older build is simply never read again.
+    private val _selected = MutableStateFlow(DesktopBackdrop.MICA)
 
-    /** What Settings shows and writes. */
+    /** What Settings shows. */
     val selected: StateFlow<DesktopBackdrop> = _selected
 
     private val _appBackground = MutableStateFlow(
@@ -57,18 +54,12 @@ internal object DesktopWindowBackdrop {
      */
     val active: StateFlow<DesktopBackdrop> = _active
 
-    fun set(value: DesktopBackdrop) {
-        DesktopPersistence().saveString(KEY, value.name)
-        _selected.value = value
-        apply()
-    }
-
     fun setAppBackground(value: Boolean) {
         DesktopPersistence().saveBoolean(KEY_APP_BACKGROUND, value)
         _appBackground.value = value
     }
 
-    /** Asks the native frame for the selected material; called once in place, and on every change. */
+    /** Asks the native frame for the selected material; called once in place. */
     fun apply() {
         if (!available) return
         val wanted = _selected.value

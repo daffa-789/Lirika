@@ -47,12 +47,17 @@ internal object DesktopDynamicIslandSettings {
     /**
      * The resting capsule's width in dp.
      *
-     * The pill is a lyric strip: 420 dp fits a short line comfortably, and a wider monitor can ask
+     * The pill is a lyric strip: 360 dp fits a short line comfortably, and a wider monitor can ask
      * for more. The ends belong to the geometry (`islandCollapsedWidth`), which clamps the value on
      * the way in and on every read, so the slider and the glass cannot disagree about what is legal.
      */
     val collapsedWidth: MutableStateFlow<Float> = MutableStateFlow(
         islandCollapsedWidth(persistence.float(KEY_COLLAPSED_WIDTH, ISLAND_COLLAPSED_WIDTH)),
+    )
+
+    /** How see-through the capsule's glass is; the cover and text stay readable above it. */
+    val glassAlpha: MutableStateFlow<Float> = MutableStateFlow(
+        islandGlassAlpha(persistence.float(KEY_GLASS_ALPHA, ISLAND_GLASS_ALPHA_DEFAULT)),
     )
 
     /** Sweep word-timed lyrics across the current line in the island. */
@@ -76,6 +81,12 @@ internal object DesktopDynamicIslandSettings {
         collapsedWidth.value = clamped
     }
 
+    fun setGlassAlpha(value: Float) {
+        val clamped = islandGlassAlpha(value)
+        persistence.saveFloat(KEY_GLASS_ALPHA, clamped)
+        glassAlpha.value = clamped
+    }
+
     fun setKaraokeSweepEnabled(value: Boolean) =
         writeBoolean(KEY_KARAOKE_SWEEP, value, karaokeSweepEnabled)
 
@@ -92,4 +103,5 @@ internal object DesktopDynamicIslandSettings {
     private const val KEY_CLICK_THROUGH = "island_click_through"
     private const val KEY_COLLAPSED_WIDTH = "island_collapsed_width"
     private const val KEY_KARAOKE_SWEEP = "island_karaoke_sweep"
+    private const val KEY_GLASS_ALPHA = "island_glass_alpha"
 }

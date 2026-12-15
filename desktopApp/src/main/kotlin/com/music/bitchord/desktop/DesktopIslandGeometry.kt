@@ -37,6 +37,10 @@ internal class IslandScreen(
 internal fun islandCollapsedWidth(widthDp: Float): Float =
     widthDp.coerceIn(ISLAND_MIN_COLLAPSED_WIDTH, ISLAND_MAX_COLLAPSED_WIDTH)
 
+/** The glass fill's opacity for a configured value, kept inside the range Settings offers. */
+internal fun islandGlassAlpha(alpha: Float): Float =
+    alpha.coerceIn(ISLAND_GLASS_ALPHA_MIN, ISLAND_GLASS_ALPHA_MAX)
+
 /**
  * The width of the open face, for a resting width.
  *

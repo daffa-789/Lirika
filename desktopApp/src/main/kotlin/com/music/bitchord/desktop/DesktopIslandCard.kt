@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
@@ -77,19 +78,24 @@ import com.music.bitchord.ui.icons.BitChordIcons
  * ways of asking "how much of the song is showing". A Dynamic Island has one shape that changes
  * with what is happening to it, and so does this one.
  *
- * The resting width is a setting: 420 dp by default, wide enough for a line of lyric. The open
+ * The resting width is a setting: 360 dp by default, wide enough for a line of lyric. The open
  * face never takes less than that pill, so widening it cannot make the island shrink as it opens.
  */
-internal const val ISLAND_COLLAPSED_WIDTH = 420f
-internal const val ISLAND_COLLAPSED_HEIGHT = 62f
-internal const val ISLAND_EXPANDED_WIDTH = 480f
-internal const val ISLAND_EXPANDED_HEIGHT = 118f
+internal const val ISLAND_COLLAPSED_WIDTH = 360f
+internal const val ISLAND_COLLAPSED_HEIGHT = 56f
+internal const val ISLAND_EXPANDED_WIDTH = 420f
+internal const val ISLAND_EXPANDED_HEIGHT = 110f
 
 /** The narrowest the lyric strip may be squeezed. */
-internal const val ISLAND_MIN_COLLAPSED_WIDTH = 320f
+internal const val ISLAND_MIN_COLLAPSED_WIDTH = 280f
 
 /** The widest it may grow, for wide monitors and 4K panels. */
 internal const val ISLAND_MAX_COLLAPSED_WIDTH = 900f
+
+/** The resting glass fill's opacity: translucent enough to read as glass, dark enough for white text. */
+internal const val ISLAND_GLASS_ALPHA_DEFAULT = 0.65f
+internal const val ISLAND_GLASS_ALPHA_MIN = 0.40f
+internal const val ISLAND_GLASS_ALPHA_MAX = 0.90f
 
 /**
  * The three lines the hovering island can show, and the one line the resting island shows.
@@ -219,6 +225,8 @@ internal fun DesktopIslandCard(
     hovered: Boolean,
     /** The resting pill's width in dp — the one measurement Settings hands out. */
     collapsedWidth: Float = ISLAND_COLLAPSED_WIDTH,
+    /** The glass fill's resting opacity; the hovered face adds a little so controls stay readable. */
+    glassAlpha: Float = ISLAND_GLASS_ALPHA_DEFAULT,
     /** The window's own morph, 0 at rest and 1 open — the only source of truth for which face to draw. */
     expansion: Float,
     interactive: Boolean,
@@ -251,9 +259,13 @@ internal fun DesktopIslandCard(
     // The same volume the dock and the OS media keys write; no second source of truth.
     val volume by DesktopPlayerHost.volumeLevel.collectAsState()
 
-    // A flat, opaque glass: no artwork palette read, no gradient to paint, no shadow to blur.
-    // Those were the expensive parts of a surface that is on screen for the whole song.
-    val glass = if (hovered) Color(0xFF1B1B20) else Color(0xFF15151A)
+    // Flat translucent glass: this window is already transparent, so one alpha fill over it is
+    // the whole effect. No backdrop blur/shadow/gradient pass — that would re-blur every frame
+    // for a surface that stays on screen for the whole song. shortcut: fake glass (alpha fill +
+    // bright edge), upgrade only if a real blur is ever worth the per-frame pass.
+    val glassAlphaValue = if (hovered) (glassAlpha + 0.13f).coerceAtMost(0.95f) else glassAlpha
+    val glass = (if (hovered) Color(0xFF23232B) else Color(0xFF17171E)).copy(alpha = glassAlphaValue)
+    val glassShape = RoundedCornerShape(24.dp)
 
     // The face is worked out from the width the capsule was actually given, so the drawing and the
     // window that holds it are always the same size, to the pixel.
@@ -277,12 +289,12 @@ internal fun DesktopIslandCard(
                     ((width - collapsed) / span).coerceIn(0f, 1f)
                 }
             }
-            .clip(RectangleShape)
+            .clip(glassShape)
             .background(glass)
             .border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = if (hovered) 0.26f else 0.12f),
-                shape = RectangleShape,
+                color = Color.White.copy(alpha = if (hovered) 0.34f else 0.24f),
+                shape = glassShape,
             ),
     ) {
         // Switch on the same expansion that sized the window. Measuring the box here disagreed
@@ -378,7 +390,7 @@ private fun ExpandedIslandFace(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 62.dp),
+                        .padding(horizontal = 56.dp),
                     label = "islandLinesExpanded",
                 ) { index ->
                     val at = now.at(index)
@@ -403,7 +415,7 @@ private fun ExpandedIslandFace(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 10.dp)
-                    .size(52.dp)
+                    .size(44.dp)
                     .clip(RectangleShape)
                     .background(Color(0xFF222226)),
                 contentDescription = "Cover",
@@ -502,7 +514,7 @@ private fun CollapsedIslandFace(
         when {
             song == null -> Box(
                 Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .clip(RectangleShape)
                     .background(Color.White.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
@@ -517,7 +529,7 @@ private fun CollapsedIslandFace(
             else -> DesktopArtwork(
                 url = song.thumbnailUrl,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .clip(RectangleShape)
                     .background(Color(0xFF222226)),
                 contentDescription = "Cover",

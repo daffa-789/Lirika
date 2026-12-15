@@ -161,6 +161,7 @@ internal fun DesktopIslandWindow() {
     val hideWhenPaused by DesktopDynamicIslandSettings.hideWhenPaused.collectAsState()
     val clickThrough by DesktopDynamicIslandSettings.clickThrough.collectAsState()
     val collapsedWidth by DesktopDynamicIslandSettings.collapsedWidth.collectAsState()
+    val glassAlpha by DesktopDynamicIslandSettings.glassAlpha.collectAsState()
 
     val song by DesktopIslandState.currentSong.collectAsState()
     val isPlaying by DesktopIslandState.isPlaying.collectAsState()
@@ -436,6 +437,7 @@ internal fun DesktopIslandWindow() {
                         repeatMode = repeatMode,
                         hovered = hovered.value,
                         collapsedWidth = collapsedWidth,
+                        glassAlpha = glassAlpha,
                         controlsVisible = islandShowsControls(hovered.value, menuOpen, seeking),
                         expansion = expansion.floatValue,
                         interactive = true,

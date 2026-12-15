@@ -198,6 +198,16 @@ val fatNativeDrops: Map<String, List<String>> = when (targetOs) {
         ),
         "com.kohlschutter.junixsocket:junixsocket-native-common" to
             junixsocketNativeDirs.filterNot { it == "amd64-Windows10-clang" }.map { "lib/$it/" },
+        // The decoder imports only avcodec/avformat/avutil/swresample. The plain classes jar
+        // passes through this rewrite untouched (the prefixes match no .class entry) but must
+        // still go through it: the coordinate exclude below takes org.bytedeco:ffmpeg off the
+        // runtime classpath, and the stripped copies are what replace it.
+        "org.bytedeco:ffmpeg" to listOf(
+            "org/bytedeco/ffmpeg/windows-x86_64/avfilter-", "org/bytedeco/ffmpeg/windows-x86_64/jniavfilter",
+            "org/bytedeco/ffmpeg/windows-x86_64/swscale-", "org/bytedeco/ffmpeg/windows-x86_64/jniswscale",
+            "org/bytedeco/ffmpeg/windows-x86_64/avdevice-", "org/bytedeco/ffmpeg/windows-x86_64/jniavdevice",
+            "org/bytedeco/ffmpeg/windows-x86_64/ffmpeg.exe", "org/bytedeco/ffmpeg/windows-x86_64/ffprobe.exe",
+        ),
     )
 
     else -> mapOf(
@@ -216,6 +226,13 @@ val fatNativeDrops: Map<String, List<String>> = when (targetOs) {
         ),
         "com.kohlschutter.junixsocket:junixsocket-native-common" to
             junixsocketNativeDirs.filterNot { it == "amd64-Linux-clang" }.map { "lib/$it/" },
+        // Same unused natives as the Windows branch: avfilter/swscale/avdevice and the CLI tools.
+        "org.bytedeco:ffmpeg" to listOf(
+            "org/bytedeco/ffmpeg/linux-x86_64/libavfilter", "org/bytedeco/ffmpeg/linux-x86_64/jniavfilter",
+            "org/bytedeco/ffmpeg/linux-x86_64/libswscale", "org/bytedeco/ffmpeg/linux-x86_64/jniswscale",
+            "org/bytedeco/ffmpeg/linux-x86_64/libavdevice", "org/bytedeco/ffmpeg/linux-x86_64/jniavdevice",
+            "org/bytedeco/ffmpeg/linux-x86_64/ffmpeg", "org/bytedeco/ffmpeg/linux-x86_64/ffprobe",
+        ),
     )
 }
 

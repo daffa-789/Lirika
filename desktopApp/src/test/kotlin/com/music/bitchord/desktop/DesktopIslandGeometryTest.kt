@@ -71,11 +71,19 @@ class DesktopIslandGeometryTest {
 
     @Test
     fun `the resting width starts readable and stays inside the slider range`() {
-        assertEquals(420f, ISLAND_COLLAPSED_WIDTH, 0.01f)
+        assertEquals(360f, ISLAND_COLLAPSED_WIDTH, 0.01f)
         assertEquals(ISLAND_MIN_COLLAPSED_WIDTH, islandCollapsedWidth(1f), 0.01f)
-        assertEquals(420f, islandCollapsedWidth(420f), 0.01f)
+        assertEquals(360f, islandCollapsedWidth(360f), 0.01f)
         assertEquals(ISLAND_MAX_COLLAPSED_WIDTH, islandCollapsedWidth(5_000f), 0.01f)
         assertTrue(expandedHeight > collapsedHeight)
+    }
+
+    @Test
+    fun `the glass opacity stays inside the slider range`() {
+        assertEquals(ISLAND_GLASS_ALPHA_MAX, islandGlassAlpha(42f), 0.01f)
+        assertEquals(ISLAND_GLASS_ALPHA_MIN, islandGlassAlpha(0f), 0.01f)
+        assertEquals(ISLAND_GLASS_ALPHA_MAX, islandGlassAlpha(1f), 0.01f)
+        assertEquals(0.65f, islandGlassAlpha(0.65f), 0.01f)
     }
 
     @Test

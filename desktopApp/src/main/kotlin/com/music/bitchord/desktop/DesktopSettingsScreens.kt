@@ -674,7 +674,6 @@ internal fun DesktopSettingsScreen(
                         )
                     }
                     if (DesktopWindowBackdrop.available) {
-                        val backdropChoice by DesktopWindowBackdrop.selected.collectAsState()
                         val backdropActive by DesktopWindowBackdrop.active.collectAsState()
                         val materialTitle = DesktopStrings["d_window_material", "Window material"]
                         val materialSubtitle = DesktopStrings[
@@ -687,25 +686,19 @@ internal fun DesktopSettingsScreen(
                                 Text(materialSubtitle, color = DesktopSecondary, style = MaterialTheme.typography.bodySmall)
                                 Spacer(Modifier.height(10.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DesktopBackdrop.entries.forEach { option ->
-                                        FilterChip(
-                                            colors = desktopChipColors(),
-                                            selected = backdropChoice == option,
-                                            onClick = { DesktopWindowBackdrop.set(option) },
-                                            label = { Text(option.label) },
-                                        )
-                                    }
+                                    FilterChip(
+                                        colors = desktopChipColors(),
+                                        selected = true,
+                                        onClick = {},
+                                        label = { Text(DesktopBackdrop.MICA.label) },
+                                    )
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    when {
-                                        backdropChoice != DesktopBackdrop.OFF && backdropActive == DesktopBackdrop.OFF ->
-                                            "Needs Windows 11 version 22H2 or later"
-                                        backdropChoice == DesktopBackdrop.MICA ->
-                                            "A soft tint taken from your wallpaper"
-                                        backdropChoice == DesktopBackdrop.ACRYLIC ->
-                                            "A frosted blur of whatever is behind the window"
-                                        else -> "Solid, as the rest of the app"
+                                    if (backdropActive == DesktopBackdrop.OFF) {
+                                        "Needs Windows 11 version 22H2 or later"
+                                    } else {
+                                        "A soft tint taken from your wallpaper"
                                     },
                                     color = DesktopSecondary,
                                     style = MaterialTheme.typography.bodySmall,

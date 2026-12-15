@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /**
  * Settings for the Dynamic Island.
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 internal fun DynamicIslandSettingsGroup() {
     val floating by DesktopDynamicIslandSettings.enabled.collectAsState()
     val collapsedWidth by DesktopDynamicIslandSettings.collapsedWidth.collectAsState()
+    val glassAlpha by DesktopDynamicIslandSettings.glassAlpha.collectAsState()
     val hideWhenPaused by DesktopDynamicIslandSettings.hideWhenPaused.collectAsState()
     val clickThrough by DesktopDynamicIslandSettings.clickThrough.collectAsState()
     val karaokeSweep by DesktopDynamicIslandSettings.karaokeSweepEnabled.collectAsState()
@@ -68,6 +70,19 @@ internal fun DynamicIslandSettingsGroup() {
         range = ISLAND_MIN_COLLAPSED_WIDTH..ISLAND_MAX_COLLAPSED_WIDTH,
         steps = islandWidthSteps(),
         onValueChange = DesktopDynamicIslandSettings::setCollapsedWidth,
+    )
+
+    IslandSliderRow(
+        title = DesktopStrings["d_island_glass", "Island glass transparency"],
+        value = DesktopStrings.format(
+            "d_island_glass_value",
+            (glassAlpha * 100).roundToInt(),
+            fallback = "%1\$d%%",
+        ),
+        slider = glassAlpha,
+        range = ISLAND_GLASS_ALPHA_MIN..ISLAND_GLASS_ALPHA_MAX,
+        steps = ((ISLAND_GLASS_ALPHA_MAX - ISLAND_GLASS_ALPHA_MIN) / 0.05f).toInt() - 1,
+        onValueChange = DesktopDynamicIslandSettings::setGlassAlpha,
     )
 
     SettingsToggle(
