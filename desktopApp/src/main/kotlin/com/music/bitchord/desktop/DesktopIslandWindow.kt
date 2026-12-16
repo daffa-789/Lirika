@@ -5,7 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -333,9 +336,14 @@ internal fun DesktopIslandWindow() {
                     continue
                 }
                 val pointer = runCatching { java.awt.MouseInfo.getPointerInfo().location }.getOrNull()
+                // The latch strip below the capsule is outside the glass: hovering it must not
+                // open the big face, or the latch would vanish under the expansion before a click.
+                val latchPx = (ISLAND_LATCH_HEIGHT * density).roundToInt()
+                val capsuleHeightPx = if (tuck.floatValue >= 0.5f) window.height
+                    else (window.height - latchPx).coerceAtLeast(0)
                 val onGlass = pointer != null &&
                     pointer.x >= window.x && pointer.x < window.x + window.width &&
-                    pointer.y >= window.y && pointer.y < window.y + window.height
+                    pointer.y >= window.y && pointer.y < window.y + capsuleHeightPx
                 hovered.value = onGlass
                 delay(POINTER_POLL_MS)
             }
@@ -366,9 +374,11 @@ internal fun DesktopIslandWindow() {
                 val baseWidth = pill + (islandExpandedWidth(pill) - pill) * grown
                 val baseHeight = ISLAND_COLLAPSED_HEIGHT +
                     (ISLAND_EXPANDED_HEIGHT - ISLAND_COLLAPSED_HEIGHT) * grown
-                // Tucking lerps whatever face is showing down to the tab at the top edge.
+                // Tucking lerps whatever face is showing down to the tab at the top edge; the
+                // latch strip below the capsule rides along until the tuck takes over.
                 val width = baseWidth + (ISLAND_TAB_WIDTH - baseWidth) * tuckedFraction
-                val height = baseHeight + (ISLAND_TAB_HEIGHT - baseHeight) * tuckedFraction
+                val capsuleHeight = baseHeight + (ISLAND_TAB_HEIGHT - baseHeight) * tuckedFraction
+                val height = capsuleHeight + ISLAND_LATCH_HEIGHT * (1f - tuckedFraction)
                 val placed = work?.let { islandPlacedRect(it, width, height) }
                 val x = (placed?.left ?: 0f) * density
                 val y = (placed?.top ?: 0f) * density
@@ -450,10 +460,11 @@ internal fun DesktopIslandWindow() {
             onDispose { window.removeComponentListener(guard) }
         }
 
-        Box(
-            Modifier.fillMaxSize(),
+        Column(Modifier.fillMaxSize()) {
+          Box(
+            Modifier.fillMaxWidth().weight(1f),
             contentAlignment = Alignment.Center,
-        ) {
+          ) {
             if (tuck.floatValue >= 0.5f) {
                 IslandTab(
                     onClick = { DesktopDynamicIslandSettings.setTucked(false) },
@@ -474,9 +485,6 @@ internal fun DesktopIslandWindow() {
                         hovered = hovered.value,
                         collapsedWidth = collapsedWidth,
                         glassAlpha = glassAlpha,
-                        onTuck = if (clickThrough) null else {
-                            { DesktopDynamicIslandSettings.setTucked(true) }
-                        },
                         controlsVisible = islandShowsControls(hovered.value, menuOpen, seeking),
                         expansion = expansion.floatValue,
                         interactive = true,
@@ -494,6 +502,36 @@ internal fun DesktopIslandWindow() {
                         },
                     )
             }
+          }
+          // The latch hangs below the capsule, outside its box but joined to it: same glass,
+          // chevron down. Hovering it does not open the big face (see the pointer poll), so the
+          // click always lands here instead of on a face that swapped under the pointer.
+          if (tuck.floatValue < 0.5f && !clickThrough) {
+              Box(
+                  Modifier.fillMaxWidth().height(ISLAND_LATCH_HEIGHT.dp),
+                  contentAlignment = Alignment.TopCenter,
+              ) {
+                  Box(
+                      Modifier
+                          .size(width = 44.dp, height = ISLAND_LATCH_HEIGHT.dp)
+                          .clip(RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
+                          .background(
+                              (if (hovered.value) Color(0xFF23232B) else Color(0xFF17171E))
+                                  .copy(alpha = glassAlpha),
+                          )
+                          .clickable { DesktopDynamicIslandSettings.setTucked(true) }
+                          .pointerHoverIcon(PointerIcon.Hand),
+                      contentAlignment = Alignment.Center,
+                  ) {
+                      Icon(
+                          Icons.Rounded.KeyboardArrowDown,
+                          contentDescription = "Hide island",
+                          tint = Color.White.copy(alpha = 0.75f),
+                          modifier = Modifier.size(12.dp),
+                      )
+                  }
+              }
+          }
         }
     }
 }
