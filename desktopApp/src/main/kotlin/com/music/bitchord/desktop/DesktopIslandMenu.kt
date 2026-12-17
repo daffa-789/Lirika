@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +42,7 @@ import com.music.bitchord.ui.icons.BitChordIcons
 /**
  * Everything the island can be told to do, in one list.
  *
- * The same menu hangs off the island (left-click) and off the toolbar button, because a setting
+ * The same menu hangs off the island (right-click) and off the toolbar button, because a setting
  * you have to hunt for is one nobody uses. Settings itself is the last entry, for the things that
  * need a slider rather than a tick.
  */
@@ -188,25 +188,27 @@ internal fun DesktopIslandToolbarButton() {
 }
 
 /**
- * A left-click on empty capsule that opens [onOpen] when the button comes back up.
+ * A right-click that opens [onOpen] when the button comes back up.
  *
  * Opening on the press put a menu under the pointer before the release arrived, so the release
  * landed on whichever entry happened to be there — and the island's menu begins with Play/Pause.
  * Opening on the release means the gesture that asked for the menu cannot also choose from it.
- * The Main pass plus the consumed check leave the transport buttons and the scrub drag to their
- * own handlers: only a click nobody else claimed asks for the menu.
+ * A left-click opens nothing: it belongs to the transport, the scrub bar and the tuck latch.
  */
-internal fun Modifier.islandLeftClickMenu(onOpen: () -> Unit): Modifier = pointerInput(Unit) {
+internal fun Modifier.islandContextMenu(onOpen: () -> Unit): Modifier = pointerInput(Unit) {
     var armed = false
     awaitPointerEventScope {
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Main)
+            val event = awaitPointerEvent(PointerEventPass.Initial)
             when {
-                event.type == PointerEventType.Press && event.buttons.isPrimaryPressed &&
-                    event.changes.none { it.isConsumed } -> armed = true
+                event.type == PointerEventType.Press && event.buttons.isSecondaryPressed -> {
+                    armed = true
+                    event.changes.forEach { it.consume() }
+                }
                 armed && event.type == PointerEventType.Release -> {
                     armed = false
-                    if (event.changes.none { it.isConsumed }) onOpen()
+                    onOpen()
+                    event.changes.forEach { it.consume() }
                 }
             }
         }

@@ -472,7 +472,7 @@ internal fun DesktopIslandWindow() {
                 )
             } else Box(
                 Modifier
-                    .islandLeftClickMenu { menuOpen = true },
+                    .islandContextMenu { menuOpen = true },
             ) {
                 DesktopIslandCard(
                         song = song,
