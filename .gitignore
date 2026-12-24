@@ -31,6 +31,7 @@ Thumbs.db
 AGENTS.md
 .perch/
 /output/
+graphify-out/
 
 # Claude Code session files (launch configs, worktrees)
 .claude/

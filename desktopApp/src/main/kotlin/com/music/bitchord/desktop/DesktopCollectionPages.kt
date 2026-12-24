@@ -1,6 +1,7 @@
 package com.music.bitchord.desktop
 
 import androidx.compose.foundation.lazy.LazyListState
+import com.music.bitchord.data.model.HEADER_ART_PX
 import com.music.bitchord.ui.components.LocalShelfRowChrome
 import com.music.bitchord.ui.components.ShelfRowChrome
 import com.music.bitchord.ui.components.ShelfRow
@@ -357,6 +358,7 @@ internal fun DesktopCollectionPage(
                         DesktopArtwork(
                             headerArt,
                             Modifier.fillMaxSize(),
+                            px = HEADER_ART_PX,
                         )
                     }
                     Spacer(Modifier.width(30.dp))

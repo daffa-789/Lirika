@@ -1,6 +1,8 @@
 package com.music.bitchord.desktop
 
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.ui.graphics.forPixelAccess
+import com.music.bitchord.ui.graphics.toImageBitmap
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,54 +15,46 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.graphics.decodeToImageBitmap
-import java.net.URI
 
 /**
- * Decoded artwork, kept to a budget.
- *
- * It used to be an unbounded map. Every distinct URL a session ever loaded stayed decoded for the
- * life of the process, so browsing Explore and Search for a while was hundreds of megabytes of
- * bitmaps nothing would ever ask for again — which is where the gigabyte people reported was going.
+ * Artwork loaded through Coil so non-composable callers (palette and mesh extraction) share the
+ * same cache and OkHttp connection pool instead of keeping a second bitmap cache and raw
+ * `HttpURLConnection` stack.
  */
 internal object DesktopArtworkCache {
-
-    /**
-     * One sixteenth of the heap, within reason — see [artworkMemoryBudgetBytes].
-     */
-    internal val budgetBytes: Long = artworkMemoryBudgetBytes()
-
-    /** Four bytes a pixel, which is what every format here decodes to. */
-    private val images = DesktopByteBudgetLru<ImageBitmap>(budgetBytes) {
-        it.width.toLong() * it.height.toLong() * 4L
-    }
-
-    /** Everything held, dropped — what the Storage settings' "Clear image cache" does. */
-    fun clear() = images.clear()
-
-    suspend fun load(url: String?): ImageBitmap? {
+    suspend fun load(context: PlatformContext, url: String?, px: Int? = null): ImageBitmap? {
         if (url.isNullOrBlank()) return null
-        images.get(url)?.let { return it }
-        return runCatching {
-            URI(url).toURL().openConnection().apply {
-                connectTimeout = 10_000
-                readTimeout = 10_000
-            }.getInputStream().use { stream -> stream.readBytes().decodeToImageBitmap() }
-        }.getOrNull()?.also { images.put(url, it) }
+        val request = ImageRequest.Builder(context)
+            .data(url)
+            .apply { if (px != null) size(px) }
+            .forPixelAccess()
+            .build()
+        val result = runCatching { SingletonImageLoader.get(context).execute(request) }.getOrNull()
+            as? SuccessResult ?: return null
+        return result.image.toImageBitmap()
     }
+
+    fun clear(context: PlatformContext) {
+        val loader = SingletonImageLoader.get(context)
+        loader.memoryCache?.clear()
+        // DiskCache.clear() touches the filesystem, so run it off the click (UI) thread.
+        clearScope.launch { loader.diskCache?.clear() }
+    }
+
+    private val clearScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 }
 
-/**
- * The memory budget for decoded artwork, in bytes.
- *
- * A fixed ceiling rather than a share of the heap. Coil's own default is 15% of
- * `Runtime.maxMemory()`, which scales with `-Xmx` — and on a launcher that sets no `-Xmx` at
- * all, with a quarter of the machine's RAM. Capping it here keeps a long browsing session from
- * holding hundreds of megabytes of bitmaps nothing will ask for again, while still leaving
- * room for playback, Compose and native graphics memory.
- */
+/** Coil's in-memory artwork budget, shared by every caller of the singleton loader. */
 internal fun artworkMemoryBudgetBytes(): Long =
     (Runtime.getRuntime().maxMemory() / 16).coerceIn(16L * 1024 * 1024, 32L * 1024 * 1024)
 
@@ -73,10 +67,11 @@ fun DesktopArtwork(
     contentDescription: String? = null,
     px: Int? = null,
 ) {
+    val context = LocalPlatformContext.current
     val sized = if (px != null) url.artworkAt(px) else url
-    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = sized) {
+    val bitmap by produceState<ImageBitmap?>(initialValue = null, key1 = sized, key2 = px) {
         value = withContext(Dispatchers.IO) {
-            DesktopArtworkCache.load(sized)
+            DesktopArtworkCache.load(context, sized, px)
         }
     }
     if (bitmap == null) {

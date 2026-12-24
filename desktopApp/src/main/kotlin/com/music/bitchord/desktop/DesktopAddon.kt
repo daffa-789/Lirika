@@ -3,7 +3,8 @@ package com.music.bitchord.desktop
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
+import com.music.bitchord.data.Http
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -469,7 +470,8 @@ internal class DesktopAddonClient(rawBaseUrl: String) {
         }
 
         /** A ceiling on the whole call: the spec asks addons to answer in seconds, not minutes. */
-        private val http = HttpClient(CIO) {
+        private val http = HttpClient(OkHttp) {
+            engine { preconfigured = Http.client }
             install(HttpTimeout) { requestTimeoutMillis = CALL_TIMEOUT_MS }
         }
 
@@ -906,7 +908,8 @@ internal object DesktopSourceFormats {
         }
     }
 
-    private val http = HttpClient(CIO) {
+    private val http = HttpClient(OkHttp) {
+        engine { preconfigured = Http.client }
         install(HttpTimeout) { requestTimeoutMillis = DesktopAddonClient.CALL_TIMEOUT_MS }
     }
 }

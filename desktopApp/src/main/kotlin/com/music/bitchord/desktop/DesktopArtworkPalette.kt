@@ -5,8 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Palette extraction only averages pixels; a thumbnail-sized decode is enough. */
+private const val PALETTE_SOURCE_PX = 128
 
 data class DesktopArtworkPalette(
     val primary: Color,
@@ -19,9 +23,12 @@ data class DesktopArtworkPalette(
 
 @Composable
 fun rememberDesktopArtworkPalette(url: String?): DesktopArtworkPalette {
+    val context = LocalPlatformContext.current
     val palette by produceState(DesktopArtworkPalette.Default, key1 = url) {
         value = DesktopArtworkPalette.Default
-        value = withContext(Dispatchers.IO) { DesktopArtworkPalette.from(DesktopArtworkCache.load(url)) }
+        value = withContext(Dispatchers.IO) {
+            DesktopArtworkPalette.from(DesktopArtworkCache.load(context, url, px = PALETTE_SOURCE_PX))
+        }
     }
     return palette
 }

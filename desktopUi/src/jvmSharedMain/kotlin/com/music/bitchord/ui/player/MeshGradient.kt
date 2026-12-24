@@ -172,20 +172,14 @@ fun MeshGradientBackground(
             .background(baseColor)
             .blur(blurRadius),
     ) {
-        val anchors = listOf(
-            Offset(0.20f, 0.25f),
-            Offset(0.80f, 0.20f),
-            Offset(0.75f, 0.80f),
-            Offset(0.25f, 0.75f),
-        )
-        val speeds = listOf(1f, -0.7f, 0.85f, -1.15f)
         val drift = phase.value
 
         animatedColors.forEachIndexed { index, color ->
-            val anchor = anchors[index]
+            val anchor = MESH_ANCHORS[index]
+            val speed = MESH_SPEEDS[index]
             val center = Offset(
-                x = (anchor.x + 0.16f * cos(drift * speeds[index] + index * 1.7f)) * size.width,
-                y = (anchor.y + 0.16f * sin(drift * speeds[index] * 0.9f + index * 2.3f)) * size.height,
+                x = (anchor.x + 0.16f * cos(drift * speed + index * 1.7f)) * size.width,
+                y = (anchor.y + 0.16f * sin(drift * speed * 0.9f + index * 2.3f)) * size.height,
             )
             val radius = size.maxDimension * 0.62f
             drawCircle(
@@ -200,14 +194,7 @@ fun MeshGradientBackground(
         }
 
         // Gentle scrim so white text stays legible over bright art.
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.Black.copy(alpha = 0.10f),
-                    Color.Black.copy(alpha = 0.38f),
-                ),
-            ),
-        )
+        drawRect(brush = MESH_SCRIM_BRUSH)
     }
 }
 
@@ -287,6 +274,18 @@ fun rememberArtworkColors(imageUrl: String?): MeshPalette {
  * that would land the blobs back where they started.
  */
 private const val DRIFT_RADIANS = (PI * 0.45f).toFloat()
+
+// Hoisted so drawing an animating mesh does not allocate these every frame.
+private val MESH_ANCHORS = listOf(
+    Offset(0.20f, 0.25f),
+    Offset(0.80f, 0.20f),
+    Offset(0.75f, 0.80f),
+    Offset(0.25f, 0.75f),
+)
+private val MESH_SPEEDS = floatArrayOf(1f, -0.7f, 0.85f, -1.15f)
+private val MESH_SCRIM_BRUSH = Brush.verticalGradient(
+    colors = listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.38f)),
+)
 
 /**
  * Four mesh colours drawn from the artwork.

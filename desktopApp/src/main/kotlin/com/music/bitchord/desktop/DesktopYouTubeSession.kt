@@ -1,7 +1,8 @@
 package com.music.bitchord.desktop
 
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
+import com.music.bitchord.data.Http
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
@@ -14,7 +15,7 @@ internal object DesktopYouTubeSession {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
 
-    private val client = HttpClient(CIO)
+    private val client = HttpClient(OkHttp) { engine { preconfigured = Http.client } }
 
     /**
      * Reads who the stored cookie actually acts as out of the signed-in music.youtube.com shell.

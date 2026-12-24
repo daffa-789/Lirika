@@ -625,8 +625,7 @@ fun BitChordDesktopApp() {
     lateinit var playbackEngine: DesktopPlaybackEngine
 
     fun saveQueue() {
-        persistence.saveQueue(liveQueue.songs)
-        persistence.saveString("queue_index", liveQueue.index.toString())
+        DesktopQueuePersistence.schedule(persistence, liveQueue.songs, liveQueue.index, history)
     }
 
     /**
@@ -651,7 +650,6 @@ fun BitChordDesktopApp() {
         mirrorIslandSong(song, liveQueue)
         history = (listOf(song) + history.filterNot { it.videoId == song.videoId }).take(50)
         saveQueue()
-        persistence.saveHistory(history)
         playbackEngine.load(song, startPlaying)
     }
 
@@ -1199,10 +1197,9 @@ fun BitChordDesktopApp() {
                     // queue on the track that had just finished — so Next "advanced" onto the song
                     // already playing, and every later skip landed one behind.
                     liveQueue = liveQueue.afterHandoffTo(song.videoId)
-                    saveQueue()
                     selectedSong = song
                     history = (listOf(song) + history.filterNot { it.videoId == song.videoId }).take(50)
-                    persistence.saveHistory(history)
+                    saveQueue()
                 }
             },
         )

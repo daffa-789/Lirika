@@ -33,6 +33,7 @@ fun main() {
     // Before any window or audio client exists, so Windows groups this process's audio session
     // under Lirika rather than the JVM launcher.
     DesktopAppIdentity.install()
+    Runtime.getRuntime().addShutdownHook(Thread({ DesktopQueuePersistence.flushNow() }, "lirika-queue-flush"))
     clearRetiredIntegrationSettings()
     // Before any WebView exists, so the sign-in window can start over with an empty jar.
     DesktopWebCookies.install()
@@ -43,8 +44,12 @@ fun main() {
     com.music.bitchord.ui.AppUi.install(DesktopAppUiHost)
     // The data layer both apps share logs through here, and keeps translated
     // lyrics beside the rest of the desktop's cache.
+    // Debug lines stay in TrackLog's in-memory Copy Log buffer rather than on disk unless asked for.
+    val verboseDiskLog = System.getProperty("bitchord.debugLog") == "true"
     DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
-        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        if (level != 'D' || verboseDiskLog) {
+            DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        }
     }
     LyricsTranslation.cacheDir = DesktopMediaCache.directory.toFile()
     // Desktop follows its own language picker (zh-Hant / zh-Hans preserved).
@@ -52,7 +57,9 @@ fun main() {
     // YouTube playback is the phone's StreamResolver over InnerTubeX, with BotGuard PoTokens
     // minted in JavaFX's WebView where the phone uses Android's.
     TrackLog.echo = { level, tag, message, error ->
-        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        if (level != 'D' || verboseDiskLog) {
+            DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        }
     }
     StreamResolver.maxKbps = {
         DesktopStreamClient.ceiling.get() ?: DesktopSourceRegistry.ceiling(null).maxKbps

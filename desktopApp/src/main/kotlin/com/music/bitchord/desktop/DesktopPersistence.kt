@@ -11,6 +11,12 @@ import java.nio.charset.StandardCharsets
 import java.util.Base64
 import java.util.UUID
 import java.util.prefs.Preferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Small OS-backed store for desktop state; no Android Context is required. */
 class DesktopPersistence {
@@ -316,6 +322,59 @@ data class DesktopPlaylist(
     val title: String,
     val songs: List<Song> = emptyList(),
 )
+
+/**
+ * Debounced, single-worker writer for queue and history so playCurrent() never encodes hundreds of
+ * songs on the calling thread, and rapid skips coalesce into one write.
+ */
+internal object DesktopQueuePersistence {
+    private const val DEBOUNCE_MS = 500L
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val lock = Any()
+    private val writeLock = Any()
+    private var pending: Job? = null
+    private var latest: Snapshot? = null
+
+    private class Snapshot(
+        val persistence: DesktopPersistence,
+        val songs: List<Song>,
+        val index: Int,
+        val history: List<Song>,
+    )
+
+    fun schedule(persistence: DesktopPersistence, songs: List<Song>, index: Int, history: List<Song>) {
+        val snapshot = Snapshot(persistence, songs, index, history)
+        synchronized(lock) {
+            latest = snapshot
+            pending?.cancel()
+            pending = scope.launch {
+                delay(DEBOUNCE_MS)
+                write(snapshot)
+            }
+        }
+    }
+
+    fun flushNow() {
+        val snapshot = synchronized(lock) {
+            pending?.cancel()
+            pending = null
+            latest.also { latest = null }
+        }
+        if (snapshot != null) write(snapshot)
+        runCatching { Preferences.userRoot().flush() }
+    }
+
+    private fun write(snapshot: Snapshot) {
+        // synchronized keeps shutdown-hook flush from interleaving chunks with an in-flight write.
+        synchronized(writeLock) {
+            runCatching {
+                snapshot.persistence.saveQueue(snapshot.songs)
+                snapshot.persistence.saveString("queue_index", snapshot.index.toString())
+                snapshot.persistence.saveHistory(snapshot.history)
+            }
+        }
+    }
+}
 
 private fun DesktopPlaylist.toPreferenceLine(): String = listOf(
     Base64.getUrlEncoder().withoutPadding().encodeToString(id.toByteArray(StandardCharsets.UTF_8)),

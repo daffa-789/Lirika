@@ -39,9 +39,6 @@ kotlin {
                 // YouTube stream resolution: InnerTubeX's client catalog and cipher tiers, NewPipe as the fallback.
                 api("com.github.MetrolistGroup.innertubex:innertubex:${property("innertubex")}")
                 compileOnly("com.github.TeamNewPipe:NewPipeExtractor:${property("newpipe")}")
-                // Compile-only: the analyser types stay in the shared JVM layer, but the desktop
-                // never enables Automix, so no runtime ONNX artifact ships with it.
-                compileOnly("com.microsoft.onnxruntime:onnxruntime:1.20.0")
             }
         }
         jvmMain.get().dependsOn(jvmSharedMain)

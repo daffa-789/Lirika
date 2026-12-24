@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import coil3.compose.LocalPlatformContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -378,9 +379,10 @@ private fun EmptyReplay(period: DesktopReplayPeriod) {
 /** The artwork's own colours, averaged into a mesh and held still. */
 @Composable
 internal fun DesktopMesh(url: String?) {
+    val context = LocalPlatformContext.current
     val mesh by produceState<ImageBitmap?>(initialValue = null, key1 = url) {
         value = withContext(Dispatchers.IO) {
-            DesktopArtworkCache.load(url.artworkAt(MESH_SOURCE_PX) ?: url)
+            DesktopArtworkCache.load(context, url.artworkAt(MESH_SOURCE_PX) ?: url, px = MESH_SOURCE_PX)
                 ?.let { DesktopArtworkMesh.of(it, seed = url.hashCode()) }
         }
     }

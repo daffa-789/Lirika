@@ -111,10 +111,9 @@ dependencies {
         }
     )
 
-    // The JioSaavn client and addon HTTP calls use this engine. Keep it aligned with :shared,
-    // which also uses Ktor for YouTube and lyric requests.
+    // JioSaavn, addon and session HTTP calls share :shared's OkHttp engine (preconfigured Http.client)
+    // so connection pools and selector threads stay unified with YouTube and lyric requests.
     implementation("io.ktor:ktor-client-core:$ktor")
-    implementation("io.ktor:ktor-client-cio:$ktor")
     implementation("io.ktor:ktor-client-content-negotiation:$ktor")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktor")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:${property("serialization")}")

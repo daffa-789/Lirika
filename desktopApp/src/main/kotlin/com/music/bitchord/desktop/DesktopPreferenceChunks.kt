@@ -1,6 +1,7 @@
 package com.music.bitchord.desktop
 
 import java.util.prefs.Preferences
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Reads and writes one logical value as numbered chunks. */
 internal object DesktopPreferenceChunks {
@@ -39,7 +40,9 @@ internal object DesktopPreferenceChunks {
             preferences.remove("$key.$index")
             index++
         }
-        runCatching { preferences.flush() }
+        // put() already reaches the OS registry; flush() (RegFlushKey on Windows) syncs the hive to
+        // disk and only runs once at process exit.
+        scheduleFlushOnExit(preferences)
     }
 
     /** Removes both legacy and chunked forms of one logical value. */
@@ -50,7 +53,17 @@ internal object DesktopPreferenceChunks {
             preferences.remove("$key.$index")
             index++
         }
-        runCatching { preferences.flush() }
+        scheduleFlushOnExit(preferences)
+    }
+
+    private val flushHookAdded = AtomicBoolean(false)
+
+    private fun scheduleFlushOnExit(preferences: Preferences) {
+        if (flushHookAdded.compareAndSet(false, true)) {
+            Runtime.getRuntime().addShutdownHook(
+                Thread({ runCatching { preferences.flush() } }, "lirika-prefs-flush"),
+            )
+        }
     }
 
     /** Drops the characters XML cannot carry, because the backing store is XML. */

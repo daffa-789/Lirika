@@ -1,5 +1,6 @@
 package com.music.bitchord.desktop
 
+import coil3.compose.LocalPlatformContext
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.bitchord.ui.components.LocalShelfRowChrome
 import com.music.bitchord.ui.components.ShelfRowChrome
@@ -606,13 +607,14 @@ internal fun DesktopSettingsScreen(
                         DesktopMediaCache.clear()
                         cleared = "Song cache cleared"
                     }
+                    val imageLoaderContext = LocalPlatformContext.current
                     var imagesCleared by remember { mutableStateOf(false) }
                     SettingsRow(
                         Icons.Rounded.DeleteSweep,
                         "Clear image cache",
                         if (imagesCleared) "Image cache cleared" else "Frees space used by album artwork",
                     ) {
-                        DesktopArtworkCache.clear()
+                        DesktopArtworkCache.clear(imageLoaderContext)
                         imagesCleared = true
                     }
                 }
