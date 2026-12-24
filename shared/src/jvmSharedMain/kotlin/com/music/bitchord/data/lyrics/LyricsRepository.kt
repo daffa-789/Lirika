@@ -133,17 +133,19 @@ object LyricsRepository {
             source to async(Dispatchers.IO, start = startMode) {
                 onSourceStarted?.invoke(source)
                 try {
-                    val found = fetch(
-                        source,
-                        videoId,
-                        searchTitle,
-                        searchArtist,
-                        durationMs,
-                        album,
-                        recording,
-                        hit,
-                        documents::get,
-                    )?.let { result(source, it) }
+                    val found = withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
+                        fetch(
+                            source,
+                            videoId,
+                            searchTitle,
+                            searchArtist,
+                            durationMs,
+                            album,
+                            recording,
+                            hit,
+                            documents::get,
+                        )
+                    }?.let { result(source, it) }
                     onSourceResult?.invoke(source, found)
                     found
                 } catch (cancelled: CancellationException) {
@@ -180,10 +182,12 @@ object LyricsRepository {
                         source to async(Dispatchers.IO) {
                             onSourceStarted?.invoke(source)
                             try {
-                                val words = fetch(
-                                    source, videoId, relaxed, searchArtist, durationMs,
-                                    album, null, null, documents::get,
-                                )
+                                val words = withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
+                                    fetch(
+                                        source, videoId, relaxed, searchArtist, durationMs,
+                                        album, null, null, documents::get,
+                                    )
+                                }
                                 val found = words?.let { result(source, it) }
                                 onSourceResult?.invoke(source, found)
                                 found
@@ -275,6 +279,14 @@ object LyricsRepository {
      * worse failure than a fuzzy match.
      */
     private const val IDENTIFY_TIMEOUT_MS = 2_500L
+
+    /**
+     * Longest any single provider may hold up the race. Sources are awaited in
+     * the user's priority order, so without a bound of its own a stalled mirror
+     * ahead of a fast answer (YouTube captions included) could keep the lyrics
+     * panel empty until Innertube's 30-second HTTP timeout expired.
+     */
+    private const val SOURCE_TIMEOUT_MS = 8_000L
 
     /**
      * The one request made before the race: which recording is this?
