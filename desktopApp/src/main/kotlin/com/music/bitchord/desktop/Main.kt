@@ -1,0 +1,268 @@
+package com.music.bitchord.desktop
+
+import androidx.compose.runtime.CompositionLocalProvider
+import com.music.bitchord.ui.player.PlayerPlatform
+import com.music.bitchord.data.DebugLog
+import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.innertube.InnerTubeXResolver
+import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.innertube.potoken.PoTokenGenerator
+import com.music.bitchord.data.lyrics.LyricsTranslation
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.memory.MemoryCache
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import bitchord.desktopapp.generated.resources.Res
+import bitchord.desktopapp.generated.resources.logo
+import java.awt.Dimension
+import java.awt.Rectangle
+import java.awt.Toolkit
+import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.painterResource
+
+fun main() {
+    // Before any window or audio client exists, so Windows groups this process's audio session
+    // under Lirika rather than the JVM launcher.
+    DesktopAppIdentity.install()
+    Runtime.getRuntime().addShutdownHook(Thread({ DesktopQueuePersistence.flushNow() }, "lirika-queue-flush"))
+    clearRetiredIntegrationSettings()
+    // Before any WebView exists, so the sign-in window can start over with an empty jar.
+    DesktopWebCookies.install()
+    // Before anything loads a picture, so every Coil request shares the bounded cache below.
+    installArtworkImageLoader()
+    // The player is the phone's, from the shared UI module; this is what it reads underneath.
+    PlayerPlatform.install(DesktopPlayerHost)
+    com.music.bitchord.ui.AppUi.install(DesktopAppUiHost)
+    // The data layer both apps share logs through here, and keeps translated
+    // lyrics beside the rest of the desktop's cache.
+    // Debug lines stay in TrackLog's in-memory Copy Log buffer rather than on disk unless asked for.
+    val verboseDiskLog = System.getProperty("bitchord.debugLog") == "true"
+    DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
+        if (level != 'D' || verboseDiskLog) {
+            DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        }
+    }
+    LyricsTranslation.cacheDir = DesktopMediaCache.directory.toFile()
+    // Desktop follows its own language picker (zh-Hant / zh-Hans preserved).
+    com.music.bitchord.data.innertube.Innertube.appLanguage = { DesktopStrings.resolvedTag() }
+    // YouTube playback is the phone's StreamResolver over InnerTubeX, with BotGuard PoTokens
+    // minted in JavaFX's WebView where the phone uses Android's.
+    TrackLog.echo = { level, tag, message, error ->
+        if (level != 'D' || verboseDiskLog) {
+            DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+        }
+    }
+    StreamResolver.maxKbps = {
+        DesktopStreamClient.ceiling.get() ?: DesktopSourceRegistry.ceiling(null).maxKbps
+    }
+    InnerTubeXResolver.init(
+        filesDir = DesktopMediaCache.directory.toFile(),
+        store = DesktopInnerTubeXStore,
+        poTokenProvider = PoTokenGenerator(
+            createMinter = { DesktopPoTokenWebView.getNewPoTokenGenerator() },
+            available = { DesktopPoTokenWebView.available },
+        ).asTokenProvider(),
+    )
+    desktopMain()
+}
+
+/** These desktop integrations were removed; discard their now-unused saved tokens and settings. */
+private fun clearRetiredIntegrationSettings() {
+    val retiredKeys = listOf(
+        "spotify_spdc_token",
+        "discord_token", "discord_username", "discord_rpc_enabled", "discord_use_details",
+        "discord_advanced_mode", "discord_status", "discord_activity_type", "discord_activity_name",
+        "discord_button_1_text", "discord_button_1_visible", "discord_button_2_text",
+        "discord_button_2_visible", "discord_show_audio_quality",
+        "lastfm_enabled", "lastfm_username", "lastfm_session_key", "lastfm_scrobble_enabled",
+        "lastfm_now_playing", "lastfm_primary_artist_only", "lastfm_api_key", "lastfm_api_secret",
+        "listenbrainz_enabled", "listenbrainz_token", "listenbrainz_primary_artist_only",
+        "scrobble_min_duration", "scrobble_delay_percent", "scrobble_delay_seconds",
+    )
+    val preferences = DesktopPersistence().preferences
+    retiredKeys.forEach(preferences::remove)
+}
+
+private fun desktopMain() = application {
+    // Closing puts the window away rather than ending the process, while there is a tray icon to
+    // bring it back from — see [DesktopWindowVisibility].
+    val visible by DesktopWindowVisibility.visible.collectAsState()
+    val opening = remember { openingWindowSize() }
+    val state = rememberWindowState(width = opening.width, height = opening.height)
+    LaunchedEffect(visible) {
+        if (visible && state.isMinimized) {
+            state.isMinimized = false
+        }
+    }
+    // Hoisted so the player can fill the screen and the caption buttons can maximize — see
+    // [DesktopWindowMode]. Fullscreen on Windows is a native borderless window that covers the
+    // taskbar, so it needs no placement change here; only ordinary maximize does.
+    val placement by DesktopWindowMode.placement.collectAsState()
+    LaunchedEffect(placement) { state.placement = placement }
+    // ...and back, for the times the window is moved between placements by something that is not
+    // us; see [DesktopWindowMode.adopt].
+    LaunchedEffect(state) {
+        snapshotFlow { state.placement }.collect(DesktopWindowMode::adopt)
+    }
+
+    Window(
+        onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
+        visible = visible,
+        title = "Lirika",
+        icon = painterResource(Res.drawable.logo),
+        state = state,
+        // No system title bar on Windows, where the application draws its own instead — see
+        // [DesktopWindowChrome].
+        undecorated = DesktopPlatform.drawsOwnWindowFrame,
+        // For Mica and Acrylic behind the sidebar and top bar: only a transparent window lets
+        // DWM's material show through the chrome. Fixed at creation, so it is on wherever the
+        // material is possible and the chosen one can be switched live — see [DesktopWindowBackdrop].
+        transparent = DesktopWindowBackdrop.available,
+        resizable = true,
+    ) {
+        val composeWindow = window
+        val openingSize = remember { state.size }
+        LaunchedEffect(composeWindow) {
+            DesktopWindowVisibility.attachWindow(composeWindow)
+            // AWT's default is white, and it is what shows for the frame or two a moved or resized
+            // window takes to repaint: a white band along its edges.
+            // Not over a transparent window, whose clear background is what the material shows
+            // through; DWM moves that window, so there is no band to hide.
+            if (!DesktopWindowBackdrop.available) {
+                composeWindow.background = java.awt.Color.BLACK
+                composeWindow.contentPane.background = java.awt.Color.BLACK
+            } else {
+                composeWindow.background = java.awt.Color(0, 0, 0, 0)
+                composeWindow.contentPane.background = java.awt.Color(0, 0, 0, 0)
+                (composeWindow.contentPane as? javax.swing.JComponent)?.isOpaque = false
+                composeWindow.rootPane.isOpaque = false
+            }
+            // AWT measures this in device pixels while Compose's window state is in dp. Keeping
+            // the scale in the conversion makes the usable minimum consistent on every display.
+            val transform = composeWindow.graphicsConfiguration.defaultTransform
+            composeWindow.minimumSize = Dimension(
+                (MIN_WINDOW_WIDTH_DP * transform.scaleX).roundToInt(),
+                (MIN_WINDOW_HEIGHT_DP * transform.scaleY).roundToInt(),
+            )
+            // Setting AWT's minimum during the first composition can resize the native peer to
+            // that minimum without updating Compose's state. Compose would then keep laying out a
+            // 1220dp surface inside a 900dp window, cropping the right edge and putting its resize
+            // boundary off-screen until a maximize/restore cycle synchronised the two. Re-assert
+            // the requested opening size on the native peer so both layers start in agreement.
+            composeWindow.size = Dimension(
+                (openingSize.width.value * transform.scaleX).roundToInt(),
+                (openingSize.height.value * transform.scaleY).roundToInt(),
+            )
+            if (DesktopWindowsFrame.install("Lirika")) {
+                DesktopWindowBackdrop.apply()
+            }
+        }
+        val actions = remember {
+            DesktopWindowActions(
+                minimize = {
+                    if (!DesktopWindowsFrame.minimize()) state.isMinimized = true
+                },
+                toggleMaximize = {
+                    if (!DesktopWindowsFrame.toggleMaximize()) {
+                        // An undecorated AWT window otherwise maximizes to the monitor bounds on
+                        // Windows when the native frame bridge is unavailable. Give AWT the
+                        // monitor's usable work area before Compose switches the placement.
+                        if (DesktopPlatform.isWindows && !DesktopWindowMode.maximized.value) {
+                            val screen = composeWindow.graphicsConfiguration.bounds
+                            val insets = Toolkit.getDefaultToolkit().getScreenInsets(
+                                composeWindow.graphicsConfiguration,
+                            )
+                            composeWindow.maximizedBounds = Rectangle(
+                                screen.x + insets.left,
+                                screen.y + insets.top,
+                                screen.width - insets.left - insets.right,
+                                screen.height - insets.top - insets.bottom,
+                            )
+                        }
+                        DesktopWindowMode.toggleMaximized()
+                    }
+                },
+                // The same door the system's close button went through, so the tray keeps the
+                // process alive exactly as it did before.
+                close = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
+            )
+        }
+        CompositionLocalProvider(
+            LocalDesktopWindowActions provides actions,
+            LocalDesktopWindowScope provides this,
+        ) {
+            BitChordDesktopApp()
+        }
+    }
+    // The capsule lives in a window of its own, so hiding the window above leaves it on screen.
+    DesktopIslandWindow()
+}
+
+private const val MIN_WINDOW_WIDTH_DP = 900.0
+private const val MIN_WINDOW_HEIGHT_DP = 600.0
+
+/** The size the window opens at on a roomy display. */
+private const val DEFAULT_WINDOW_WIDTH_DP = 1_220f
+private const val DEFAULT_WINDOW_HEIGHT_DP = 780f
+
+/**
+ * The opening size, held inside whatever screen is actually there.
+ *
+ * Compose sizes a window in dp, so the 1220×780 above asks for 1525×975 device pixels at Windows'
+ * 125% scaling and 1906×1219 at 156% — taller than a 1080p screen. The window then opened with its
+ * bottom, and with the Settings row pinned to it, off the screen entirely, which reads as a
+ * missing feature rather than as a window that is too big. The screen's work area decides instead,
+ * and the default only wins when there is room for it.
+ */
+private fun openingWindowSize(): androidx.compose.ui.unit.DpSize {
+    val fallback = androidx.compose.ui.unit.DpSize(DEFAULT_WINDOW_WIDTH_DP.dp, DEFAULT_WINDOW_HEIGHT_DP.dp)
+    val config = runCatching {
+        java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+            .defaultScreenDevice
+            .defaultConfiguration
+    }.getOrNull() ?: return fallback
+    val bounds = config.bounds
+    val insets = runCatching { Toolkit.getDefaultToolkit().getScreenInsets(config) }.getOrNull()
+    val scale = runCatching { config.defaultTransform.scaleX }.getOrDefault(1.0).takeIf { it > 0.0 } ?: 1.0
+    val availableWidth = (bounds.width - (insets?.left ?: 0) - (insets?.right ?: 0)) / scale
+    val availableHeight = (bounds.height - (insets?.top ?: 0) - (insets?.bottom ?: 0)) / scale
+    if (availableWidth <= 0.0 || availableHeight <= 0.0) return fallback
+    return androidx.compose.ui.unit.DpSize(
+        width = minOf(DEFAULT_WINDOW_WIDTH_DP, (availableWidth * 0.94).toFloat()).dp,
+        height = minOf(DEFAULT_WINDOW_HEIGHT_DP, (availableHeight * 0.92).toFloat()).dp,
+    )
+}
+
+/**
+ * Gives Coil one image loader with a memory cache held to the artwork budget.
+ *
+ * Coil's default memory cache is 15% of `Runtime.maxMemory()`. That is a sensible default on a
+ * phone, where the heap is the app's own, but on the desktop it scales with `-Xmx` — and a
+ * launcher that sets no `-Xmx` at all lets the JVM grow to a quarter of the machine's RAM, so
+ * the cache follows it there too. Setting it explicitly keeps decoded covers to a fixed,
+ * modest ceiling no matter how the process was started, which is what keeps a long Explore or
+ * Search session from growing the process without bound.
+ */
+private fun installArtworkImageLoader() {
+    SingletonImageLoader.setSafe(
+        object : SingletonImageLoader.Factory {
+            override fun newImageLoader(context: PlatformContext): ImageLoader =
+                ImageLoader.Builder(context)
+                    .memoryCache(
+                        MemoryCache.Builder()
+                            .maxSizeBytes(artworkMemoryBudgetBytes())
+                            .build(),
+                    )
+                    .build()
+        },
+    )
+}

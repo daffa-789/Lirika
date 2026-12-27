@@ -1,0 +1,22 @@
+package com.music.bitchord.desktop
+
+import java.net.URI
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class DesktopWebCookiesTest {
+    private val youtubeMusic = URI("https://music.youtube.com/")
+
+    private fun cookieHeader() = DesktopWebCookies.get(youtubeMusic, emptyMap())["Cookie"].orEmpty().joinToString("; ")
+
+    @Test
+    fun `starting over leaves no cookie behind`() {
+        DesktopWebCookies.put(youtubeMusic, mapOf("Set-Cookie" to listOf("SID=secret; Domain=.youtube.com; Path=/; Secure; HttpOnly")))
+        assertEquals("SID=secret", cookieHeader())
+
+        DesktopWebCookies.reset()
+
+        assertTrue(cookieHeader().isEmpty())
+    }
+}
