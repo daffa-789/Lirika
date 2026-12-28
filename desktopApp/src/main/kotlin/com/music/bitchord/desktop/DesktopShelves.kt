@@ -290,7 +290,7 @@ internal fun DesktopShelf(
 @Composable
 internal fun DesktopScrollableRow(
     gutter: Dp = DesktopPageGutter,
-    spacing: Dp = 12.dp,
+    spacing: Dp = 18.dp,
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     val rowState = rememberLazyListState()

@@ -310,7 +310,7 @@ internal fun desktopSwitchColors() = SwitchDefaults.colors(
     uncheckedBorderColor = Color.Transparent,
 )
 internal val DesktopSecondary = BcColors.TextMuted
-internal val DesktopDivider = BcColors.Hairline
+internal val DesktopDivider = Color.Transparent
 /** The frosted pane the floating bars are made of. */
 @Composable
 internal fun Modifier.desktopBarGlass(shape: Shape): Modifier =
@@ -363,7 +363,7 @@ internal const val WINDOW_GLASS_TINT = 0.28f
 
 /** The separators in the window's chrome; Mica is dark enough for the usual dark divider. */
 @Composable
-internal fun desktopChromeDivider(): Color = DesktopDivider
+internal fun desktopChromeDivider(): Color = Color.Transparent
 
 @Composable
 internal fun Modifier.desktopFrosted(

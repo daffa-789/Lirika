@@ -37,11 +37,11 @@ internal val DesktopCardFill = BcColors.Surface.copy(alpha = 0.98f)
 /** A block inside a card — a settings group — lifted just off the fill. */
 internal val DesktopCardInsetFill = BcColors.Hairline
 
-/** The hairline that bounds a card, and separates one row from the next. */
+/** The subtle violet edge that bounds a card, and separates one row from the next. */
 internal val DesktopCardEdge = BcColors.HairlineStrong
 
-/** What a row reads at while the pointer is on it. */
-internal val DesktopRowHover = BcColors.HairlineStrong
+/** A soft violet wash while the pointer is on a row — never a white flash. */
+internal val DesktopRowHover = BcColors.Action.copy(alpha = 0.14f)
 
 /** The scrim a modal card sits on. */
 internal val DesktopScrim = BcColors.Canvas.copy(alpha = 0.72f)

@@ -66,6 +66,19 @@ Lihat halaman [**Releases**](https://github.com/daffa-789/Lirika/releases/latest
 
 Aplikasi desktop ini dapat langsung dicoba **tanpa login** melalui menu *Open YouTube link* (cukup tempel tautan video YouTube) atau dengan memutar file musik lokal. Fitur personalisasi akun YouTube Music memakai alur login resmi ke akun Google milik pengguna sendiri — tidak ada akun demo yang disertakan demi keamanan, dan tidak ada file `.env` maupun API key pribadi di dalam repositori ini.
 
+## Cara Login dengan Cookie YouTube Music (Opsional)
+
+Jika penguji ingin mencoba fitur akun penuh (Home, library, playlist, dan rekomendasi personal), Lirika **tidak meminta password atau kunci API**. Ia memakai sesi/cookie resmi dari `music.youtube.com` milik akun Anda sendiri:
+
+1. **Siapkan sesi di browser** — buka [music.youtube.com](https://music.youtube.com) di Chrome, Edge, atau Firefox lalu login ke akun Google yang aktif.
+2. **Buka Lirika** → klik **Sign in with Google** (atau ikon akun → **Add account** → **Continue with Google**).
+3. Jendela login Google akan terbuka **di dalam aplikasi**. Jika sesi browser sudah aktif, akun biasanya langsung terdeteksi; jika belum, login seperti biasa di jendela tersebut.
+4. Setelah halaman `music.youtube.com` terbuka dan akun sudah terpilih, klik tombol **"Use this profile"** di bagian bawah jendela.
+5. Lirika akan mengambil cookie sesi `music.youtube.com` dan menyimpannya **secara lokal di perangkat Anda** (di Windows Credential Manager), lalu menampilkan akun di sidebar.
+6. Untuk mengganti akun, klik **Start over** di jendela login yang sama. Jika cookie kedaluwarsa, Lirika dapat membaca ulang cookie dari profil browser yang masih aktif.
+
+> **Catatan privasi:** cookie hanya dipakai untuk menandatangani permintaan ke YouTube Music dari komputer Anda sendiri, tidak pernah dikirim ke server pihak ketiga, dan tidak disertakan dalam repositori ini. Login sepenuhnya opsional — semua fitur pemutaran dan lirik tetap berfungsi tanpa login.
+
 ## Lisensi & Disclaimer
 
 Lirika dirilis di bawah lisensi **GNU General Public License v3.0** (lihat berkas [LICENSE](LICENSE)). Lirika adalah proyek independen dan tidak berafiliasi dengan Google atau YouTube.

@@ -25,8 +25,8 @@ object BcColors {
     val TextMuted = Color(0xFFA5B1D0)
     val TextFaint = Color(0xFF6C7A9E)
 
-    val Hairline = Color(0x1A8FA8FF)
-    val HairlineStrong = Color(0x338FA8FF)
+    val Hairline = Color.Transparent
+    val HairlineStrong = Color(0x146E5BFF)
 
     val Action = Color(0xFF6E5BFF)
     val Live = Color(0xFF22D3EE)

@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.icons.BitChordIcons
+import com.music.bitchord.ui.theme.BcColors
 
 /**
  * The capsule's measurements, in dp.
@@ -94,7 +95,7 @@ internal const val ISLAND_MAX_COLLAPSED_WIDTH = 900f
 
 /** The resting glass fill's opacity: translucent enough to read as glass, dark enough for white text. */
 internal const val ISLAND_GLASS_ALPHA_DEFAULT = 0.65f
-internal const val ISLAND_GLASS_ALPHA_MIN = 0.40f
+internal const val ISLAND_GLASS_ALPHA_MIN = 0.00f
 internal const val ISLAND_GLASS_ALPHA_MAX = 0.90f
 
 /** The tucked tab at the top edge: wide enough for a chevron, nothing more. */
@@ -271,7 +272,7 @@ internal fun DesktopIslandCard(
     // for a surface that stays on screen for the whole song. shortcut: fake glass (alpha fill +
     // bright edge), upgrade only if a real blur is ever worth the per-frame pass.
     val glassAlphaValue = if (hovered) (glassAlpha + 0.13f).coerceAtMost(0.95f) else glassAlpha
-    val glass = (if (hovered) Color(0xFF23232B) else Color(0xFF17171E)).copy(alpha = glassAlphaValue)
+    val glass = (if (hovered) Color(0xFF1B2642) else Color(0xFF0B1224)).copy(alpha = glassAlphaValue)
     val glassShape = RoundedCornerShape(24.dp)
 
     // The face is worked out from the width the capsule was actually given, so the drawing and the
@@ -300,7 +301,9 @@ internal fun DesktopIslandCard(
             .background(glass)
             .border(
                 width = 1.dp,
-                color = Color.White.copy(alpha = if (hovered) 0.34f else 0.24f),
+                color = BcColors.Action.copy(
+                    alpha = (if (hovered) 0.30f else 0.16f) * (glassAlpha / ISLAND_GLASS_ALPHA_MAX),
+                ),
                 shape = glassShape,
             ),
     ) {

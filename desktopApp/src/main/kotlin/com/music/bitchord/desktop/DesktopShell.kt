@@ -596,12 +596,12 @@ internal fun DesktopSidebarItem(
                 .height(36.dp)
                 .desktopHoverFill(corner = BcShapes.artwork)
                 .clip(RoundedCornerShape(BcShapes.artwork))
-                .background(if (selected) Color.White.copy(alpha = 0.07f) else Color.Transparent)
+                .background(if (selected) BcColors.Action.copy(alpha = 0.18f) else Color.Transparent)
                 .drawBehind {
                     if (!selected) return@drawBehind
                     val lineHeight = size.height * 0.44f
                     drawRoundRect(
-                        color = Color.White,
+                        color = BcColors.Live,
                         topLeft = Offset(0f, (size.height - lineHeight) / 2f),
                         size = androidx.compose.ui.geometry.Size(3.dp.toPx(), lineHeight),
                         cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.5.dp.toPx()),

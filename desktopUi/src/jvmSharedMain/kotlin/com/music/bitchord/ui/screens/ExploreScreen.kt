@@ -263,9 +263,9 @@ private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() an
 }
 
 /** Gap between mood cards, in both directions. */
-private val MOOD_SPACING = 12.dp
+private val MOOD_SPACING = 20.dp
 
-private val MOOD_CARD_SHAPE = RoundedCornerShape(12.dp)
+private val MOOD_CARD_SHAPE = RoundedCornerShape(16.dp)
 
 /** Width over height; a four-column desktop row lands at about 76dp tall. */
 const val MOOD_CARD_ASPECT = 1.9f

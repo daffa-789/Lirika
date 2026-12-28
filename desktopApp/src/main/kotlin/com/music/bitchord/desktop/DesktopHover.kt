@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.music.bitchord.ui.theme.BcColors
 
 /**
  * What a card does when the pointer is over it: rises a little, and casts a little more shadow.
@@ -51,9 +52,9 @@ internal fun Modifier.desktopHoverLift(
 }
 
 /** Barely more than a nudge — enough to acknowledge the pointer, not enough to jostle the shelf. */
-private const val HOVER_SCALE = 1.035f
+private const val HOVER_SCALE = 1.02f
 
-private val HOVER_ELEVATION = 18.dp
+private val HOVER_ELEVATION = 8.dp
 
 /** Quick enough to feel like a response rather than an animation. */
 private const val HOVER_MS = 140
@@ -84,14 +85,14 @@ internal fun Modifier.desktopHoverWash(
             val alpha = restAlpha + (hoverAlpha - restAlpha) * wash
             if (alpha <= 0.001f) return@drawBehind
             drawCircle(
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = alpha),
+                color = BcColors.Action.copy(alpha = alpha),
                 radius = size.minDimension / 2f,
             )
         }
 }
 
 private const val WASH_MS = 120
-private const val WASH_ALPHA = 0.12f
+private const val WASH_ALPHA = 0.08f
 
 /**
  * A list row's acknowledgement of the pointer: a faint rounded wash behind the whole row.
@@ -119,11 +120,11 @@ internal fun Modifier.desktopHoverFill(
             if (wash <= 0.01f) return@drawBehind
             val radius = corner.toPx()
             drawRoundRect(
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = alpha * wash),
+                color = BcColors.Action.copy(alpha = alpha * wash),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius, radius),
             )
         }
 }
 
 private val ROW_HOVER_CORNER = 7.dp
-private const val ROW_HOVER_ALPHA = 0.07f
+private const val ROW_HOVER_ALPHA = 0.05f
