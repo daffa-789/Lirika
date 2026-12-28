@@ -188,6 +188,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.meta.outputs.sha }}
+
       - uses: actions/download-artifact@v7
         with:
           pattern: 'dist-*'
@@ -207,6 +211,7 @@ jobs:
           HASHES=$(sha256sum *)
           NOTES=$(printf 'Lirika %s — pemutar musik desktop YouTube Music dengan lirik tersinkronisasi mulus dan Dynamic Island.\n\n## Paket\n- **Windows x64:** installer `.exe` (jalankan langsung, tanpa perlu admin untuk instalasi per pengguna).\n- **Linux x64:** `.deb` untuk Debian/Ubuntu, `.rpm` untuk Fedora/RHEL, `.AppImage` untuk dijalankan langsung.\n\n## Catatan\n- Lirik tersedia tanpa login melalui pembukaan tautan video YouTube; login Google opsional untuk personalisasi YouTube Music.\n\n## SHA-256\n```\n%s\n```' "$VERSION" "$HASHES")
           gh release create "$TAG" \
+            --repo "${{ github.repository }}" \
             --target "$SHA" \
             --title "Lirika ${VERSION}" \
             --notes "$NOTES" \
