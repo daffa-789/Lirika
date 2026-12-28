@@ -6,7 +6,7 @@
   **Pemutar musik desktop YouTube Music dengan lirik tersinkronisasi mulus dan Dynamic Island.**<br />
   Dibangun dengan Kotlin & Jetpack Compose Multiplatform · Windows & Linux
 
-  [Unduh Rilis Terbaru](https://github.com/daffa-789/Lirika/releases/latest) · [Masalah & Solusi](#masalah-yang-diselesaikan) · [Fitur Utama](#fitur-utama) · [Desain UI](#desain-ui) · [Build dari Source](#build-dari-source)
+  [Unduh Rilis Terbaru](https://github.com/daffa-789/Lirika/releases/latest) · [Masalah & Solusi](#masalah-yang-diselesaikan) · [Fitur Utama](#fitur-utama) · [Desain UI](#desain-ui)
 </div>
 
 ## Masalah yang Diselesaikan
@@ -52,31 +52,7 @@ Lihat halaman [**Releases**](https://github.com/daffa-789/Lirika/releases/latest
 | Windows x64 | Installer **EXE** (`Lirika-*.exe`) |
 | Linux x64 | **DEB**, **RPM**, **AppImage** |
 
-## Build dari Source
-
-Prasyarat: **JDK 25** (Eclipse Temurin direkomendasikan). Untuk integrasi native Windows diperlukan CMake, Ninja, dan compiler C++ (MinGW).
-
-```bash
-# Menjalankan aplikasi langsung dari source
-./gradlew :desktopApp:run
-
-# Menjalankan unit test
-./gradlew :shared:jvmTest :desktopApp:test
-```
-
-Di Windows PowerShell (membuat installer `.exe` versi 1.0.0):
-
-```powershell
-.\gradlew.bat :desktopApp:packageExe '-Pbitchord.version=1.0.0' '-Pbitchord.build=0'
-```
-
-Hasil build akan berada di `desktopApp/build/compose/binaries/main/exe/Lirika-1.0.0.exe`.
-
-Untuk paket Linux (`.deb`, `.rpm`, AppImage), jalankan pada mesin Linux:
-
-```bash
-./gradlew :desktopApp:packageDeb :desktopApp:packageRpm -Pbitchord.version=1.0.0 -Pbitchord.build=0
-```
+> **Tidak perlu install Java atau Gradle:** seluruh paket di atas sudah membundel Java runtime (JRE) beserta library aplikasinya. Pengguna umum cukup mengunduh dan menjalankan installer — tanpa menyiapkan tooling tambahan apa pun.
 
 ## Arsitektur Proyek
 
