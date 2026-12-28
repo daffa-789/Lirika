@@ -215,4 +215,5 @@ jobs:
             --target "$SHA" \
             --title "Lirika ${VERSION}" \
             --notes "$NOTES" \
-            --latest
+            --latest \
+            ./*
