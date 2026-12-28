@@ -174,8 +174,13 @@ bool install_frame(HWND window) {
     g_original_proc = previous;
 
     LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
-    style &= ~static_cast<LONG_PTR>(WS_POPUP);
-    style |= WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME |
+    // WS_CAPTION is deliberately left off. WM_NCCALCSIZE returns 0 so the client covers the
+    // whole window, and DWM still owns the shadow, corners and taskbar maximization through
+    // WS_THICKFRAME and the extended frame below. Keeping WS_CAPTION makes Windows 11 draw its
+    // own Minimize/Maximize/Close buttons over the application's Compose caption buttons, which
+    // shows up as a doubled set in the top-right corner.
+    style &= ~static_cast<LONG_PTR>(WS_POPUP | WS_CAPTION);
+    style |= WS_OVERLAPPED | WS_SYSMENU | WS_THICKFRAME |
         WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
     SetWindowLongPtrW(window, GWL_STYLE, style);
 
